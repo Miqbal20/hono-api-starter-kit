@@ -1,9 +1,10 @@
 import { createRoute } from "@hono/zod-openapi";
-import { createOpenAPIApp, BEARER_AUTH } from "../lib/create-app.js";
+import { createOpenAPIApp, protectedRoute, BEARER_AUTH } from "../lib/create-app.js";
 import { ItemController } from "../controllers/item.controller.js";
 import { createItemSchema, itemSchema, listItemsQuerySchema, updateItemSchema } from "../schemas/item.schema.js";
 import { idParamSchema } from "../schemas/common.schema.js";
 import { errorResponseSchema, paginatedResponseSchema, successResponseSchema } from "../schemas/response.schema.js";
+import { PERMISSIONS } from "../constants/permissions.js";
 import { requireAuth } from "../middlewares/auth.js";
 
 export const itemRoute = createOpenAPIApp();
@@ -12,6 +13,11 @@ itemRoute.use("*", requireAuth);
 
 const unauthorizedResponse = {
   description: "Missing or invalid token",
+  content: { "application/json": { schema: errorResponseSchema } },
+};
+
+const forbiddenResponse = {
+  description: "Missing required permission",
   content: { "application/json": { schema: errorResponseSchema } },
 };
 
@@ -25,7 +31,9 @@ const validationErrorResponse = {
   content: { "application/json": { schema: errorResponseSchema } },
 };
 
-itemRoute.openapi(
+protectedRoute(
+  itemRoute,
+  PERMISSIONS.ITEMS_READ,
   createRoute({
     method: "get",
     path: "/",
@@ -39,12 +47,15 @@ itemRoute.openapi(
         content: { "application/json": { schema: paginatedResponseSchema(itemSchema, "ItemListResponse") } },
       },
       401: unauthorizedResponse,
+      403: forbiddenResponse,
     },
   }),
-  ItemController.list as never,
+  ItemController.list,
 );
 
-itemRoute.openapi(
+protectedRoute(
+  itemRoute,
+  PERMISSIONS.ITEMS_READ,
   createRoute({
     method: "get",
     path: "/{id}",
@@ -58,13 +69,16 @@ itemRoute.openapi(
         content: { "application/json": { schema: successResponseSchema(itemSchema, "ItemResponse") } },
       },
       401: unauthorizedResponse,
+      403: forbiddenResponse,
       404: notFoundResponse,
     },
   }),
-  ItemController.getById as never,
+  ItemController.getById,
 );
 
-itemRoute.openapi(
+protectedRoute(
+  itemRoute,
+  PERMISSIONS.ITEMS_CREATE,
   createRoute({
     method: "post",
     path: "/",
@@ -80,13 +94,16 @@ itemRoute.openapi(
         content: { "application/json": { schema: successResponseSchema(itemSchema, "CreateItemResponse") } },
       },
       401: unauthorizedResponse,
+      403: forbiddenResponse,
       422: validationErrorResponse,
     },
   }),
-  ItemController.create as never,
+  ItemController.create,
 );
 
-itemRoute.openapi(
+protectedRoute(
+  itemRoute,
+  PERMISSIONS.ITEMS_UPDATE,
   createRoute({
     method: "put",
     path: "/{id}",
@@ -103,14 +120,17 @@ itemRoute.openapi(
         content: { "application/json": { schema: successResponseSchema(itemSchema, "UpdateItemResponse") } },
       },
       401: unauthorizedResponse,
+      403: forbiddenResponse,
       404: notFoundResponse,
       422: validationErrorResponse,
     },
   }),
-  ItemController.update as never,
+  ItemController.update,
 );
 
-itemRoute.openapi(
+protectedRoute(
+  itemRoute,
+  PERMISSIONS.ITEMS_DELETE,
   createRoute({
     method: "delete",
     path: "/{id}",
@@ -121,8 +141,9 @@ itemRoute.openapi(
     responses: {
       204: { description: "Item deleted" },
       401: unauthorizedResponse,
+      403: forbiddenResponse,
       404: notFoundResponse,
     },
   }),
-  ItemController.remove as never,
+  ItemController.remove,
 );

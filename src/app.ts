@@ -6,6 +6,8 @@ import { indexRoute } from "./routes/index.route.js";
 import { authRoute } from "./routes/auth.route.js";
 import { dashboardRoute } from "./routes/dashboard.route.js";
 import { itemRoute } from "./routes/item.route.js";
+import { roleRoute } from "./routes/role.route.js";
+import { permissionRoute } from "./routes/permission.route.js";
 
 export const app = new OpenAPIHono();
 
@@ -16,6 +18,8 @@ app.route("/", indexRoute);
 app.route("/auth", authRoute);
 app.route("/dashboard", dashboardRoute);
 app.route("/items", itemRoute);
+app.route("/roles", roleRoute);
+app.route("/permissions", permissionRoute);
 
 app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
   type: "http",

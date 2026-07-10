@@ -6,7 +6,7 @@
     "lib": ["ES2022"],
     "types": ["bun-types"],
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noImplicitOverride": true
   },
-  "include": ["src"]
+  "include": ["src", "tests"]
 }

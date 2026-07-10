@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { verifyAccessToken } from "../utils/jwt.js";
-import { UnauthorizedError } from "../utils/errors.js";
+import { UnauthorizedError, ForbiddenError } from "../utils/errors.js";
+import { PermissionRepository } from "../repositories/permission.repository.js";
 
 export interface AuthUser {
   id: number;
@@ -30,4 +31,17 @@ export const requireAuth: MiddlewareHandler = async (c, next) => {
   }
 
   await next();
+};
+
+export const requirePermission = (permission: string): MiddlewareHandler => {
+  return async (c, next) => {
+    const user = c.get("user");
+    const permissionNames = PermissionRepository.listNamesForUser(user.id);
+
+    if (!permissionNames.includes(permission)) {
+      throw new ForbiddenError(`Missing required permission: ${permission}`);
+    }
+
+    await next();
+  };
 };

@@ -1,0 +1,62 @@
+import type { Context } from "hono";
+import { RoleService } from "../services/role.service.js";
+import { successResponse } from "../utils/response.js";
+import { getValidated } from "../utils/validate.js";
+import type { CreateRoleSchema, UpdateRoleSchema, RolePermissionParamSchema, RoleUserParamSchema } from "../schemas/role.schema.js";
+import type { IdParamSchema } from "../schemas/common.schema.js";
+
+export const RoleController = {
+  list(c: Context) {
+    const roles = RoleService.list();
+    return c.json(successResponse(roles));
+  },
+
+  getById(c: Context) {
+    const { id } = getValidated<IdParamSchema>(c, "param");
+    const role = RoleService.getWithPermissions(id);
+    return c.json(successResponse(role));
+  },
+
+  create(c: Context) {
+    const input = getValidated<CreateRoleSchema>(c, "json");
+    const role = RoleService.create(input);
+    return c.json(successResponse(role), 201);
+  },
+
+  update(c: Context) {
+    const { id } = getValidated<IdParamSchema>(c, "param");
+    const input = getValidated<UpdateRoleSchema>(c, "json");
+    const role = RoleService.update(id, input);
+    return c.json(successResponse(role));
+  },
+
+  remove(c: Context) {
+    const { id } = getValidated<IdParamSchema>(c, "param");
+    RoleService.remove(id);
+    return c.body(null, 204);
+  },
+
+  assignPermission(c: Context) {
+    const { id, permissionId } = getValidated<RolePermissionParamSchema>(c, "param");
+    RoleService.assignPermission(id, permissionId);
+    return c.body(null, 204);
+  },
+
+  revokePermission(c: Context) {
+    const { id, permissionId } = getValidated<RolePermissionParamSchema>(c, "param");
+    RoleService.revokePermission(id, permissionId);
+    return c.body(null, 204);
+  },
+
+  assignToUser(c: Context) {
+    const { id, userId } = getValidated<RoleUserParamSchema>(c, "param");
+    RoleService.assignToUser(id, userId);
+    return c.body(null, 204);
+  },
+
+  revokeFromUser(c: Context) {
+    const { id, userId } = getValidated<RoleUserParamSchema>(c, "param");
+    RoleService.revokeFromUser(id, userId);
+    return c.body(null, 204);
+  },
+};
