@@ -1,0 +1,39 @@
+services:
+  migrate:
+    build:
+      context: .
+      target: build
+    env_file: [.env]
+    volumes:
+      - sqlite-data:/app/data
+    command: bun run db:migrate
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      target: runtime
+    env_file: [.env]
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    volumes:
+      - sqlite-data:/app/data
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # One-off: `docker compose --profile tools run --rm seed`
+  # (not started by `docker compose up` - excluded via the "tools" profile)
+  seed:
+    build:
+      context: .
+      target: build
+    env_file: [.env]
+    volumes:
+      - sqlite-data:/app/data
+    command: bun run db:seed
+    profiles: ["tools"]
+
+volumes:
+  sqlite-data:
