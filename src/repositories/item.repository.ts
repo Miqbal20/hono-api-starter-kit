@@ -1,41 +1,42 @@
 import { eq, sql } from "drizzle-orm";
-import { db } from "../db/client.js";
-import { items, type Item, type NewItem } from "../db/schema.js";
+import { db, schema } from "../db/client.js";
+import type { Item, NewItem } from "../db/types.js";
 
 export const ItemRepository = {
-  list(page: number, pageSize: number): Item[] {
+  async list(page: number, pageSize: number): Promise<Item[]> {
     return db
       .select()
-      .from(items)
+      .from(schema.items)
       .limit(pageSize)
-      .offset((page - 1) * pageSize)
-      .all();
+      .offset((page - 1) * pageSize);
   },
 
-  count(): number {
-    const result = db.select({ count: sql<number>`count(*)` }).from(items).get();
-    return result?.count ?? 0;
+  async count(): Promise<number> {
+    const [result] = await db.select({ count: sql<number>`count(*)` }).from(schema.items);
+    return Number(result?.count ?? 0);
   },
 
-  findById(id: number): Item | undefined {
-    return db.select().from(items).where(eq(items.id, id)).get();
+  async findById(id: number): Promise<Item | undefined> {
+    const [item] = await db.select().from(schema.items).where(eq(schema.items.id, id));
+    return item;
   },
 
-  create(data: NewItem): Item {
-    return db.insert(items).values(data).returning().get();
+  async create(data: NewItem): Promise<Item> {
+    const [item] = await db.insert(schema.items).values(data).returning();
+    return item;
   },
 
-  update(id: number, data: Partial<NewItem>): Item | undefined {
-    return db
-      .update(items)
-      .set({ ...data, updatedAt: sql`(current_timestamp)` })
-      .where(eq(items.id, id))
-      .returning()
-      .get();
+  async update(id: number, data: Partial<NewItem>): Promise<Item | undefined> {
+    const [item] = await db
+      .update(schema.items)
+      .set({ ...data, updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(eq(schema.items.id, id))
+      .returning();
+    return item;
   },
 
-  delete(id: number): boolean {
-    const deleted = db.delete(items).where(eq(items.id, id)).returning({ id: items.id }).get();
+  async delete(id: number): Promise<boolean> {
+    const [deleted] = await db.delete(schema.items).where(eq(schema.items.id, id)).returning({ id: schema.items.id });
     return deleted !== undefined;
   },
 };

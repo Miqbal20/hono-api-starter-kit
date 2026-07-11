@@ -9,4 +9,5 @@ data/
 .env.local
 .claude
 .developments
+.vercel
 bun.lock

@@ -2,10 +2,8 @@ import { ItemRepository } from "../repositories/item.repository.js";
 import { UserRepository } from "../repositories/user.repository.js";
 
 export const DashboardService = {
-  getSummary() {
-    return {
-      totalItems: ItemRepository.count(),
-      totalUsers: UserRepository.count(),
-    };
+  async getSummary() {
+    const [totalItems, totalUsers] = await Promise.all([ItemRepository.count(), UserRepository.count()]);
+    return { totalItems, totalUsers };
   },
 };

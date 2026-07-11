@@ -1,37 +1,42 @@
 import { eq } from "drizzle-orm";
-import { db } from "../db/client.js";
-import { permissions, rolePermissions, userRoles, type Permission, type NewPermission } from "../db/schema.js";
+import { db, schema } from "../db/client.js";
+import type { Permission, NewPermission } from "../db/types.js";
 
 export const PermissionRepository = {
-  list(): Permission[] {
-    return db.select().from(permissions).all();
+  async list(): Promise<Permission[]> {
+    return db.select().from(schema.permissions);
   },
 
-  findById(id: number): Permission | undefined {
-    return db.select().from(permissions).where(eq(permissions.id, id)).get();
+  async findById(id: number): Promise<Permission | undefined> {
+    const [permission] = await db.select().from(schema.permissions).where(eq(schema.permissions.id, id));
+    return permission;
   },
 
-  findByName(name: string): Permission | undefined {
-    return db.select().from(permissions).where(eq(permissions.name, name)).get();
+  async findByName(name: string): Promise<Permission | undefined> {
+    const [permission] = await db.select().from(schema.permissions).where(eq(schema.permissions.name, name));
+    return permission;
   },
 
-  create(data: NewPermission): Permission {
-    return db.insert(permissions).values(data).returning().get();
+  async create(data: NewPermission): Promise<Permission> {
+    const [permission] = await db.insert(schema.permissions).values(data).returning();
+    return permission;
   },
 
-  delete(id: number): boolean {
-    const deleted = db.delete(permissions).where(eq(permissions.id, id)).returning({ id: permissions.id }).get();
+  async delete(id: number): Promise<boolean> {
+    const [deleted] = await db
+      .delete(schema.permissions)
+      .where(eq(schema.permissions.id, id))
+      .returning({ id: schema.permissions.id });
     return deleted !== undefined;
   },
 
-  listNamesForUser(userId: number): string[] {
-    const rows = db
-      .selectDistinct({ name: permissions.name })
-      .from(userRoles)
-      .innerJoin(rolePermissions, eq(userRoles.roleId, rolePermissions.roleId))
-      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-      .where(eq(userRoles.userId, userId))
-      .all();
+  async listNamesForUser(userId: number): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ name: schema.permissions.name })
+      .from(schema.userRoles)
+      .innerJoin(schema.rolePermissions, eq(schema.userRoles.roleId, schema.rolePermissions.roleId))
+      .innerJoin(schema.permissions, eq(schema.rolePermissions.permissionId, schema.permissions.id))
+      .where(eq(schema.userRoles.userId, userId));
     return rows.map((row) => row.name);
   },
 };

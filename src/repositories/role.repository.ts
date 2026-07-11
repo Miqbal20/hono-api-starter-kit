@@ -1,85 +1,84 @@
 import { eq, and, sql } from "drizzle-orm";
-import { db } from "../db/client.js";
-import { roles, rolePermissions, userRoles, permissions, type Role, type NewRole, type Permission } from "../db/schema.js";
+import { db, schema } from "../db/client.js";
+import type { Role, NewRole, Permission } from "../db/types.js";
 
 export const RoleRepository = {
-  list(): Role[] {
-    return db.select().from(roles).all();
+  async list(): Promise<Role[]> {
+    return db.select().from(schema.roles);
   },
 
-  findById(id: number): Role | undefined {
-    return db.select().from(roles).where(eq(roles.id, id)).get();
+  async findById(id: number): Promise<Role | undefined> {
+    const [role] = await db.select().from(schema.roles).where(eq(schema.roles.id, id));
+    return role;
   },
 
-  findByName(name: string): Role | undefined {
-    return db.select().from(roles).where(eq(roles.name, name)).get();
+  async findByName(name: string): Promise<Role | undefined> {
+    const [role] = await db.select().from(schema.roles).where(eq(schema.roles.name, name));
+    return role;
   },
 
-  create(data: NewRole): Role {
-    return db.insert(roles).values(data).returning().get();
+  async create(data: NewRole): Promise<Role> {
+    const [role] = await db.insert(schema.roles).values(data).returning();
+    return role;
   },
 
-  update(id: number, data: Partial<NewRole>): Role | undefined {
-    return db
-      .update(roles)
-      .set({ ...data, updatedAt: sql`(current_timestamp)` })
-      .where(eq(roles.id, id))
-      .returning()
-      .get();
+  async update(id: number, data: Partial<NewRole>): Promise<Role | undefined> {
+    const [role] = await db
+      .update(schema.roles)
+      .set({ ...data, updatedAt: sql`CURRENT_TIMESTAMP` })
+      .where(eq(schema.roles.id, id))
+      .returning();
+    return role;
   },
 
-  delete(id: number): boolean {
-    const deleted = db.delete(roles).where(eq(roles.id, id)).returning({ id: roles.id }).get();
+  async delete(id: number): Promise<boolean> {
+    const [deleted] = await db.delete(schema.roles).where(eq(schema.roles.id, id)).returning({ id: schema.roles.id });
     return deleted !== undefined;
   },
 
-  listPermissions(roleId: number): Permission[] {
+  async listPermissions(roleId: number): Promise<Permission[]> {
     return db
       .select({
-        id: permissions.id,
-        name: permissions.name,
-        description: permissions.description,
-        createdAt: permissions.createdAt,
-        updatedAt: permissions.updatedAt,
+        id: schema.permissions.id,
+        name: schema.permissions.name,
+        description: schema.permissions.description,
+        createdAt: schema.permissions.createdAt,
+        updatedAt: schema.permissions.updatedAt,
       })
-      .from(rolePermissions)
-      .innerJoin(permissions, eq(rolePermissions.permissionId, permissions.id))
-      .where(eq(rolePermissions.roleId, roleId))
-      .all();
+      .from(schema.rolePermissions)
+      .innerJoin(schema.permissions, eq(schema.rolePermissions.permissionId, schema.permissions.id))
+      .where(eq(schema.rolePermissions.roleId, roleId));
   },
 
-  assignPermission(roleId: number, permissionId: number): void {
-    db.insert(rolePermissions).values({ roleId, permissionId }).onConflictDoNothing().run();
+  async assignPermission(roleId: number, permissionId: number): Promise<void> {
+    await db.insert(schema.rolePermissions).values({ roleId, permissionId }).onConflictDoNothing();
   },
 
-  revokePermission(roleId: number, permissionId: number): void {
-    db.delete(rolePermissions)
-      .where(and(eq(rolePermissions.roleId, roleId), eq(rolePermissions.permissionId, permissionId)))
-      .run();
+  async revokePermission(roleId: number, permissionId: number): Promise<void> {
+    await db
+      .delete(schema.rolePermissions)
+      .where(and(eq(schema.rolePermissions.roleId, roleId), eq(schema.rolePermissions.permissionId, permissionId)));
   },
 
-  listForUser(userId: number): Role[] {
+  async listForUser(userId: number): Promise<Role[]> {
     return db
       .select({
-        id: roles.id,
-        name: roles.name,
-        description: roles.description,
-        createdAt: roles.createdAt,
-        updatedAt: roles.updatedAt,
+        id: schema.roles.id,
+        name: schema.roles.name,
+        description: schema.roles.description,
+        createdAt: schema.roles.createdAt,
+        updatedAt: schema.roles.updatedAt,
       })
-      .from(userRoles)
-      .innerJoin(roles, eq(userRoles.roleId, roles.id))
-      .where(eq(userRoles.userId, userId))
-      .all();
+      .from(schema.userRoles)
+      .innerJoin(schema.roles, eq(schema.userRoles.roleId, schema.roles.id))
+      .where(eq(schema.userRoles.userId, userId));
   },
 
-  assignToUser(userId: number, roleId: number): void {
-    db.insert(userRoles).values({ userId, roleId }).onConflictDoNothing().run();
+  async assignToUser(userId: number, roleId: number): Promise<void> {
+    await db.insert(schema.userRoles).values({ userId, roleId }).onConflictDoNothing();
   },
 
-  revokeFromUser(userId: number, roleId: number): void {
-    db.delete(userRoles)
-      .where(and(eq(userRoles.userId, userId), eq(userRoles.roleId, roleId)))
-      .run();
+  async revokeFromUser(userId: number, roleId: number): Promise<void> {
+    await db.delete(schema.userRoles).where(and(eq(schema.userRoles.userId, userId), eq(schema.userRoles.roleId, roleId)));
   },
 };

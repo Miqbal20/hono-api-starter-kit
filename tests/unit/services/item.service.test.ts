@@ -2,7 +2,7 @@ import { describe, it, expect, spyOn, afterEach, mock } from "bun:test";
 import { ItemService } from "../../../src/services/item.service.js";
 import { ItemRepository } from "../../../src/repositories/item.repository.js";
 import { NotFoundError } from "../../../src/utils/errors.js";
-import type { Item } from "../../../src/db/schema.js";
+import type { Item } from "../../../src/db/types.js";
 
 const sampleItem: Item = {
   id: 1,
@@ -18,11 +18,11 @@ afterEach(() => {
 });
 
 describe("ItemService.list", () => {
-  it("combines paginated data with a total count", () => {
-    spyOn(ItemRepository, "list").mockReturnValue([sampleItem]);
-    spyOn(ItemRepository, "count").mockReturnValue(1);
+  it("combines paginated data with a total count", async () => {
+    spyOn(ItemRepository, "list").mockResolvedValue([sampleItem]);
+    spyOn(ItemRepository, "count").mockResolvedValue(1);
 
-    const result = ItemService.list(1, 20);
+    const result = await ItemService.list(1, 20);
 
     expect(result.data).toEqual([sampleItem]);
     expect(result.pagination).toEqual({ page: 1, pageSize: 20, total: 1 });
@@ -30,41 +30,41 @@ describe("ItemService.list", () => {
 });
 
 describe("ItemService.getById", () => {
-  it("throws NotFoundError when the item does not exist", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(undefined);
+  it("throws NotFoundError when the item does not exist", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(undefined);
 
-    expect(() => ItemService.getById(99)).toThrow(NotFoundError);
+    await expect(ItemService.getById(99)).rejects.toThrow(NotFoundError);
   });
 
-  it("returns the item when it exists", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(sampleItem);
+  it("returns the item when it exists", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(sampleItem);
 
-    expect(ItemService.getById(1)).toEqual(sampleItem);
+    await expect(ItemService.getById(1)).resolves.toEqual(sampleItem);
   });
 });
 
 describe("ItemService.create", () => {
-  it("attaches the owning user id to the input before creating", () => {
-    const createSpy = spyOn(ItemRepository, "create").mockReturnValue(sampleItem);
+  it("attaches the owning user id to the input before creating", async () => {
+    const createSpy = spyOn(ItemRepository, "create").mockResolvedValue(sampleItem);
 
-    ItemService.create({ name: "Item" }, 1);
+    await ItemService.create({ name: "Item" }, 1);
 
     expect(createSpy).toHaveBeenCalledWith({ name: "Item", userId: 1 });
   });
 });
 
 describe("ItemService.update", () => {
-  it("throws NotFoundError when the item does not exist", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(undefined);
+  it("throws NotFoundError when the item does not exist", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(undefined);
 
-    expect(() => ItemService.update(99, { name: "New name" })).toThrow(NotFoundError);
+    await expect(ItemService.update(99, { name: "New name" })).rejects.toThrow(NotFoundError);
   });
 
-  it("updates the item when it exists", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(sampleItem);
-    const updateSpy = spyOn(ItemRepository, "update").mockReturnValue({ ...sampleItem, name: "New name" });
+  it("updates the item when it exists", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(sampleItem);
+    const updateSpy = spyOn(ItemRepository, "update").mockResolvedValue({ ...sampleItem, name: "New name" });
 
-    const result = ItemService.update(1, { name: "New name" });
+    const result = await ItemService.update(1, { name: "New name" });
 
     expect(updateSpy).toHaveBeenCalledWith(1, { name: "New name" });
     expect(result?.name).toBe("New name");
@@ -72,17 +72,17 @@ describe("ItemService.update", () => {
 });
 
 describe("ItemService.remove", () => {
-  it("throws NotFoundError when the item does not exist", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(undefined);
+  it("throws NotFoundError when the item does not exist", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(undefined);
 
-    expect(() => ItemService.remove(99)).toThrow(NotFoundError);
+    await expect(ItemService.remove(99)).rejects.toThrow(NotFoundError);
   });
 
-  it("deletes the item when it exists", () => {
-    spyOn(ItemRepository, "findById").mockReturnValue(sampleItem);
-    const deleteSpy = spyOn(ItemRepository, "delete").mockReturnValue(true);
+  it("deletes the item when it exists", async () => {
+    spyOn(ItemRepository, "findById").mockResolvedValue(sampleItem);
+    const deleteSpy = spyOn(ItemRepository, "delete").mockResolvedValue(true);
 
-    ItemService.remove(1);
+    await ItemService.remove(1);
 
     expect(deleteSpy).toHaveBeenCalledWith(1);
   });

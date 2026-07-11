@@ -10,7 +10,7 @@ export interface LoginInput {
 
 export const AuthService = {
   async login({ email, password }: LoginInput) {
-    const user = UserRepository.findByEmail(email);
+    const user = await UserRepository.findByEmail(email);
     if (!user) {
       throw new UnauthorizedError("Invalid email or password");
     }

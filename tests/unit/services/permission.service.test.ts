@@ -2,7 +2,7 @@ import { describe, it, expect, spyOn, afterEach, mock } from "bun:test";
 import { PermissionService } from "../../../src/services/permission.service.js";
 import { PermissionRepository } from "../../../src/repositories/permission.repository.js";
 import { NotFoundError, ConflictError } from "../../../src/utils/errors.js";
-import type { Permission } from "../../../src/db/schema.js";
+import type { Permission } from "../../../src/db/types.js";
 
 const samplePermission: Permission = {
   id: 1,
@@ -17,34 +17,34 @@ afterEach(() => {
 });
 
 describe("PermissionService.create", () => {
-  it("rejects a duplicate permission name", () => {
-    spyOn(PermissionRepository, "findByName").mockReturnValue(samplePermission);
+  it("rejects a duplicate permission name", async () => {
+    spyOn(PermissionRepository, "findByName").mockResolvedValue(samplePermission);
 
-    expect(() => PermissionService.create({ name: "items:read" })).toThrow(ConflictError);
+    await expect(PermissionService.create({ name: "items:read" })).rejects.toThrow(ConflictError);
   });
 
-  it("creates the permission when the name is unused", () => {
-    spyOn(PermissionRepository, "findByName").mockReturnValue(undefined);
-    const createSpy = spyOn(PermissionRepository, "create").mockReturnValue(samplePermission);
+  it("creates the permission when the name is unused", async () => {
+    spyOn(PermissionRepository, "findByName").mockResolvedValue(undefined);
+    const createSpy = spyOn(PermissionRepository, "create").mockResolvedValue(samplePermission);
 
-    PermissionService.create({ name: "items:read" });
+    await PermissionService.create({ name: "items:read" });
 
     expect(createSpy).toHaveBeenCalledWith({ name: "items:read" });
   });
 });
 
 describe("PermissionService.remove", () => {
-  it("throws NotFoundError for an unknown permission", () => {
-    spyOn(PermissionRepository, "findById").mockReturnValue(undefined);
+  it("throws NotFoundError for an unknown permission", async () => {
+    spyOn(PermissionRepository, "findById").mockResolvedValue(undefined);
 
-    expect(() => PermissionService.remove(99)).toThrow(NotFoundError);
+    await expect(PermissionService.remove(99)).rejects.toThrow(NotFoundError);
   });
 
-  it("deletes the permission when it exists", () => {
-    spyOn(PermissionRepository, "findById").mockReturnValue(samplePermission);
-    const deleteSpy = spyOn(PermissionRepository, "delete").mockReturnValue(true);
+  it("deletes the permission when it exists", async () => {
+    spyOn(PermissionRepository, "findById").mockResolvedValue(samplePermission);
+    const deleteSpy = spyOn(PermissionRepository, "delete").mockResolvedValue(true);
 
-    PermissionService.remove(1);
+    await PermissionService.remove(1);
 
     expect(deleteSpy).toHaveBeenCalledWith(1);
   });

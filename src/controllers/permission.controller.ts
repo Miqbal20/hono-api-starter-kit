@@ -6,20 +6,20 @@ import type { CreatePermissionSchema } from "../schemas/permission.schema.js";
 import type { IdParamSchema } from "../schemas/common.schema.js";
 
 export const PermissionController = {
-  list(c: Context) {
-    const permissions = PermissionService.list();
+  async list(c: Context) {
+    const permissions = await PermissionService.list();
     return c.json(successResponse(permissions));
   },
 
-  create(c: Context) {
+  async create(c: Context) {
     const input = getValidated<CreatePermissionSchema>(c, "json");
-    const permission = PermissionService.create(input);
+    const permission = await PermissionService.create(input);
     return c.json(successResponse(permission), 201);
   },
 
-  remove(c: Context) {
+  async remove(c: Context) {
     const { id } = getValidated<IdParamSchema>(c, "param");
-    PermissionService.remove(id);
+    await PermissionService.remove(id);
     return c.body(null, 204);
   },
 };

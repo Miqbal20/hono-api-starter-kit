@@ -6,57 +6,57 @@ import type { CreateRoleSchema, UpdateRoleSchema, RolePermissionParamSchema, Rol
 import type { IdParamSchema } from "../schemas/common.schema.js";
 
 export const RoleController = {
-  list(c: Context) {
-    const roles = RoleService.list();
+  async list(c: Context) {
+    const roles = await RoleService.list();
     return c.json(successResponse(roles));
   },
 
-  getById(c: Context) {
+  async getById(c: Context) {
     const { id } = getValidated<IdParamSchema>(c, "param");
-    const role = RoleService.getWithPermissions(id);
+    const role = await RoleService.getWithPermissions(id);
     return c.json(successResponse(role));
   },
 
-  create(c: Context) {
+  async create(c: Context) {
     const input = getValidated<CreateRoleSchema>(c, "json");
-    const role = RoleService.create(input);
+    const role = await RoleService.create(input);
     return c.json(successResponse(role), 201);
   },
 
-  update(c: Context) {
+  async update(c: Context) {
     const { id } = getValidated<IdParamSchema>(c, "param");
     const input = getValidated<UpdateRoleSchema>(c, "json");
-    const role = RoleService.update(id, input);
+    const role = await RoleService.update(id, input);
     return c.json(successResponse(role));
   },
 
-  remove(c: Context) {
+  async remove(c: Context) {
     const { id } = getValidated<IdParamSchema>(c, "param");
-    RoleService.remove(id);
+    await RoleService.remove(id);
     return c.body(null, 204);
   },
 
-  assignPermission(c: Context) {
+  async assignPermission(c: Context) {
     const { id, permissionId } = getValidated<RolePermissionParamSchema>(c, "param");
-    RoleService.assignPermission(id, permissionId);
+    await RoleService.assignPermission(id, permissionId);
     return c.body(null, 204);
   },
 
-  revokePermission(c: Context) {
+  async revokePermission(c: Context) {
     const { id, permissionId } = getValidated<RolePermissionParamSchema>(c, "param");
-    RoleService.revokePermission(id, permissionId);
+    await RoleService.revokePermission(id, permissionId);
     return c.body(null, 204);
   },
 
-  assignToUser(c: Context) {
+  async assignToUser(c: Context) {
     const { id, userId } = getValidated<RoleUserParamSchema>(c, "param");
-    RoleService.assignToUser(id, userId);
+    await RoleService.assignToUser(id, userId);
     return c.body(null, 204);
   },
 
-  revokeFromUser(c: Context) {
+  async revokeFromUser(c: Context) {
     const { id, userId } = getValidated<RoleUserParamSchema>(c, "param");
-    RoleService.revokeFromUser(id, userId);
+    await RoleService.revokeFromUser(id, userId);
     return c.body(null, 204);
   },
 };

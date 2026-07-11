@@ -9,55 +9,55 @@ export const RoleService = {
     return RoleRepository.list();
   },
 
-  getById(id: number) {
-    const role = RoleRepository.findById(id);
+  async getById(id: number) {
+    const role = await RoleRepository.findById(id);
     if (!role) throw new NotFoundError(`Role ${id} not found`);
     return role;
   },
 
-  getWithPermissions(id: number) {
-    const role = RoleService.getById(id);
-    const permissions = RoleRepository.listPermissions(id);
+  async getWithPermissions(id: number) {
+    const role = await RoleService.getById(id);
+    const permissions = await RoleRepository.listPermissions(id);
     return { ...role, permissions };
   },
 
-  create(input: CreateRoleSchema) {
-    const existing = RoleRepository.findByName(input.name);
+  async create(input: CreateRoleSchema) {
+    const existing = await RoleRepository.findByName(input.name);
     if (existing) throw new ConflictError(`Role "${input.name}" already exists`);
     return RoleRepository.create(input);
   },
 
-  update(id: number, input: UpdateRoleSchema) {
-    RoleService.getById(id);
+  async update(id: number, input: UpdateRoleSchema) {
+    await RoleService.getById(id);
     return RoleRepository.update(id, input);
   },
 
-  remove(id: number) {
-    RoleService.getById(id);
-    RoleRepository.delete(id);
+  async remove(id: number) {
+    await RoleService.getById(id);
+    await RoleRepository.delete(id);
   },
 
-  assignPermission(roleId: number, permissionId: number) {
-    RoleService.getById(roleId);
-    const permission = PermissionRepository.findById(permissionId);
+  async assignPermission(roleId: number, permissionId: number) {
+    await RoleService.getById(roleId);
+    const permission = await PermissionRepository.findById(permissionId);
     if (!permission) throw new NotFoundError(`Permission ${permissionId} not found`);
-    RoleRepository.assignPermission(roleId, permissionId);
+    await RoleRepository.assignPermission(roleId, permissionId);
   },
 
-  revokePermission(roleId: number, permissionId: number) {
-    RoleService.getById(roleId);
-    RoleRepository.revokePermission(roleId, permissionId);
+  async revokePermission(roleId: number, permissionId: number) {
+    await RoleService.getById(roleId);
+    await RoleRepository.revokePermission(roleId, permissionId);
   },
 
-  assignToUser(roleId: number, userId: number) {
-    RoleService.getById(roleId);
-    const user = UserRepository.findById(userId);
+  async assignToUser(roleId: number, userId: number) {
+    await RoleService.getById(roleId);
+    const user = await UserRepository.findById(userId);
     if (!user) throw new NotFoundError(`User ${userId} not found`);
-    RoleRepository.assignToUser(userId, roleId);
+    await RoleRepository.assignToUser(userId, roleId);
   },
 
-  revokeFromUser(roleId: number, userId: number) {
-    RoleService.getById(roleId);
-    RoleRepository.revokeFromUser(userId, roleId);
+  async revokeFromUser(roleId: number, userId: number) {
+    await RoleService.getById(roleId);
+    await RoleRepository.revokeFromUser(userId, roleId);
   },
 };

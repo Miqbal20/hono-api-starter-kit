@@ -6,7 +6,7 @@ Backend starter template built on [Hono](https://hono.dev), with JWT auth and a 
 
 - [Bun](https://bun.sh) runtime + package manager
 - Hono, served natively via Bun (no `@hono/node-server`), with `@hono/zod-openapi` for typed routes + generated OpenAPI spec
-- SQLite via Drizzle ORM using Bun's built-in `bun:sqlite` driver, swappable to Postgres later
+- Drizzle ORM, dual-dialect: **SQLite** (`bun:sqlite`, zero-setup local/Docker default) or **Postgres** (Neon, required for serverless/Vercel) - picked at runtime by `DB_TYPE`, see [Database](#database) below
 - zod schemas double as request validation and OpenAPI schema source
 - JWT auth (`hono/jwt`) + bcrypt password hashing
 - Role-based access control (RBAC): many-to-many roles/permissions, enforced per-endpoint
@@ -27,6 +27,19 @@ bun run dev                  # start dev server with hot reload
 
 Server starts on `http://localhost:3000` (configurable via `PORT`).
 
+## Database
+
+`DB_TYPE` picks the dialect (see `.env.example`):
+
+- **`DB_TYPE=sqlite`** (default) — zero setup, `DATABASE_URL` is a file path (`./data/dev.sqlite`). Good for local dev and Docker.
+- **`DB_TYPE=postgres`** — `DATABASE_URL` is a Postgres connection string (tested against [Neon](https://neon.tech)):
+  ```
+  postgresql://neondb_owner:npg_xxxx@ep-wandering-xxxxx-xxxx-pooler.<region>.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+  ```
+  Required for serverless deployment (Vercel — see below) since `bun:sqlite`'s local file storage can't survive an ephemeral serverless filesystem regardless of runtime.
+
+Both dialects share one repository/service/controller codebase — `src/db/schema.sqlite.ts` and `src/db/schema.postgres.ts` define identical table/column names, and `src/db/client.ts` picks the matching driver+schema pair at startup. `bun run db:generate`/`db:migrate`/`db:seed` all read the same `DB_TYPE` and act on the matching dialect (migrations live in `src/db/migrations/sqlite/` and `src/db/migrations/postgres/` respectively — regenerate whichever one you're using after a schema change, not both, unless you actually changed both files).
+
 ## Docker
 
 ```bash
@@ -36,8 +49,17 @@ docker compose --profile tools run --rm seed   # one-off: seed a test user + adm
 ```
 
 - `Dockerfile` is a two-stage build (`build` has devDependencies incl. `drizzle-kit`; `runtime` is production-only, non-root, and is what `docker compose up`'s `api` service runs).
-- `docker-compose.yml`'s `migrate` service runs `bun run db:migrate` against a named `sqlite-data` volume before `api` starts (`depends_on: condition: service_completed_successfully`); `seed` is excluded from `up` via the `tools` profile so it only runs when asked.
-- The container's `PORT` (and everything else) comes from `.env` via `env_file:` — the same `.env` also drives the host-port mapping (`${PORT:-3000}:${PORT:-3000}`), so whatever `PORT` you set is what gets published.
+- `docker-compose.yml`'s `migrate` service runs `bun run db:migrate` before `api` starts (`depends_on: condition: service_completed_successfully`); `seed` is excluded from `up` via the `tools` profile so it only runs when asked.
+- The container's `PORT` (and everything else, including `DB_TYPE`/`DATABASE_URL`) comes from `.env` via `env_file:` — the same `.env` also drives the host-port mapping (`${PORT:-3000}:${PORT:-3000}`), so whatever `PORT` you set is what gets published.
+- The `sqlite-data` named volume (mounted at `/app/data`) is only meaningful when `DB_TYPE=sqlite` — with `DB_TYPE=postgres`, data lives in Neon instead and the volume just sits there empty/unused (harmless, not worth removing conditionally).
+
+## Deploying to Vercel
+
+**Requires `DB_TYPE=postgres`** — set in the Vercel project's Environment Variables along with `DATABASE_URL` (Neon), `JWT_SECRET`, `JWT_EXPIRES_IN`, `CORS_ORIGIN` (your deployed frontend's origin). `bun:sqlite`/local file storage cannot work on Vercel's serverless filesystem regardless of runtime, so `DB_TYPE=sqlite` will fail there even though the switch exists for local/Docker use.
+
+- `api/index.ts` wraps the same `app` (from `src/app.ts`) with `hono/vercel`'s `handle()`, running on the Node.js runtime (not Edge — `dotenv/config` and other `node:*` usage in this codebase aren't Edge-compatible, and Edge buys nothing here since `neon-http` is already `fetch`-based either way).
+- `vercel.json` rewrites every path to `/api` so the deployed API keeps the exact same route shape (`/auth/login`, `/items`, ...) as local/Docker — no `/api` prefix leaks into the URLs the frontend calls, and `VITE_API_BASE_URL` doesn't need to change based on deploy target.
+- Run migrations against the Neon database **before** deploying (`DB_TYPE=postgres bun run db:migrate` from your machine, or wire it into a CI step) — Vercel doesn't run build-time scripts against your database automatically, and this template deliberately doesn't run migrations at request time.
 
 ## API docs
 
@@ -112,9 +134,11 @@ Environment variables (see `.env.example`):
 |---|---|
 | `PORT` | HTTP port (default `3000`) |
 | `NODE_ENV` | `development` \| `test` \| `production` |
-| `DATABASE_URL` | Path to the SQLite file (e.g. `./data/dev.sqlite`) |
+| `DB_TYPE` | `sqlite` (default) \| `postgres` — see [Database](#database) |
+| `DATABASE_URL` | SQLite file path or Postgres connection string, depending on `DB_TYPE` |
 | `JWT_SECRET` | Signing secret for access tokens (min 16 chars) |
 | `JWT_EXPIRES_IN` | Token lifetime, e.g. `1h`, `30m`, `7d` |
+| `CORS_ORIGIN` | Allowed browser origin (default `http://localhost:5173`, the Vue frontend's dev server) |
 | `SEED_USER_EMAIL` / `SEED_USER_PASSWORD` / `SEED_USER_NAME` | Used only by `bun run db:seed` |
 
 `src/config/env.ts` validates these on startup and exits immediately if a required value is missing or invalid — no silent fallback to bad config.
@@ -125,7 +149,7 @@ Environment variables (see `.env.example`):
 src/
   config/        env loading & validation
   constants/     shared constant values (e.g. permission names)
-  db/            drizzle schema, client, migrations, seed
+  db/            dual schema (schema.sqlite.ts / schema.postgres.ts), types.ts (dialect-independent domain types), client.ts (DB_TYPE factory), migrations/{sqlite,postgres}/, seed.ts
   lib/           createOpenAPIApp() factory + protectedRoute() helper (bearer auth const)
   middlewares/   auth (JWT + RBAC permission checks), error handler, request logger
   schemas/       zod request/response schemas (also drive the OpenAPI spec)

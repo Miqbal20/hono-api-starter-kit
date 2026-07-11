@@ -8,10 +8,10 @@ afterEach(() => {
 });
 
 describe("DashboardService.getSummary", () => {
-  it("combines the item count and user count", () => {
-    spyOn(ItemRepository, "count").mockReturnValue(4);
-    spyOn(UserRepository, "count").mockReturnValue(2);
+  it("combines the item count and user count", async () => {
+    spyOn(ItemRepository, "count").mockResolvedValue(4);
+    spyOn(UserRepository, "count").mockResolvedValue(2);
 
-    expect(DashboardService.getSummary()).toEqual({ totalItems: 4, totalUsers: 2 });
+    await expect(DashboardService.getSummary()).resolves.toEqual({ totalItems: 4, totalUsers: 2 });
   });
 });

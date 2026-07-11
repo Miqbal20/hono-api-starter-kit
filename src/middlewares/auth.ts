@@ -36,7 +36,7 @@ export const requireAuth: MiddlewareHandler = async (c, next) => {
 export const requirePermission = (permission: string): MiddlewareHandler => {
   return async (c, next) => {
     const user = c.get("user");
-    const permissionNames = PermissionRepository.listNamesForUser(user.id);
+    const permissionNames = await PermissionRepository.listNamesForUser(user.id);
 
     if (!permissionNames.includes(permission)) {
       throw new ForbiddenError(`Missing required permission: ${permission}`);
