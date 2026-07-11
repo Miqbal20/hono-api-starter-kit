@@ -27,6 +27,18 @@ bun run dev                  # start dev server with hot reload
 
 Server starts on `http://localhost:3000` (configurable via `PORT`).
 
+## Docker
+
+```bash
+cp .env.example .env      # docker-compose reads this both for build args and container env
+docker compose up          # runs migrations once, then starts the API on http://localhost:${PORT:-3000}
+docker compose --profile tools run --rm seed   # one-off: seed a test user + admin RBAC role
+```
+
+- `Dockerfile` is a two-stage build (`build` has devDependencies incl. `drizzle-kit`; `runtime` is production-only, non-root, and is what `docker compose up`'s `api` service runs).
+- `docker-compose.yml`'s `migrate` service runs `bun run db:migrate` against a named `sqlite-data` volume before `api` starts (`depends_on: condition: service_completed_successfully`); `seed` is excluded from `up` via the `tools` profile so it only runs when asked.
+- The container's `PORT` (and everything else) comes from `.env` via `env_file:` — the same `.env` also drives the host-port mapping (`${PORT:-3000}:${PORT:-3000}`), so whatever `PORT` you set is what gets published.
+
 ## API docs
 
 - Swagger UI: `http://localhost:3000/docs`
