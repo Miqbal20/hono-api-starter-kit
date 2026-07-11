@@ -1,5 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
+import { cors } from "hono/cors";
+import { env } from "./config/env.js";
 import { requestLogger } from "./middlewares/logger.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { indexRoute } from "./routes/index.route.js";
@@ -11,6 +13,7 @@ import { permissionRoute } from "./routes/permission.route.js";
 
 export const app = new OpenAPIHono();
 
+app.use("*", cors({ origin: env.CORS_ORIGIN, allowHeaders: ["Content-Type", "Authorization"] }));
 app.use("*", requestLogger);
 app.onError(errorHandler);
 
