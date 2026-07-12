@@ -1,5 +1,6 @@
 {
   "installCommand": "bun install",
+  "buildCommand": null,
   "rewrites": [
     { "source": "/(.*)", "destination": "/api" }
   ]
