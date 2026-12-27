@@ -9,6 +9,9 @@ export interface User {
   email: string;
   passwordHash: string;
   name: string;
+  failedLoginAttempts: number;
+  lockedUntil: number | null;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -53,3 +56,24 @@ export interface UserRole {
   roleId: number;
   createdAt: string;
 }
+
+export interface RefreshToken {
+  id: number;
+  userId: number;
+  tokenHash: string;
+  expiresAt: number;
+  revokedAt: number | null;
+  createdAt: string;
+}
+export type NewRefreshToken = Pick<RefreshToken, "userId" | "tokenHash" | "expiresAt">;
+
+export interface AuditLog {
+  id: number;
+  action: string;
+  userId: number | null;
+  ip: string | null;
+  requestId: string | null;
+  metadata: string | null;
+  createdAt: string;
+}
+export type NewAuditLog = Pick<AuditLog, "action" | "userId" | "ip" | "requestId" | "metadata">;

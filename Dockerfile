@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- build stage: full source + devDependencies (drizzle-kit, typescript) ----
-FROM oven/bun:1.3-alpine AS build
+FROM oven/bun:1.5-alpine AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -9,7 +9,7 @@ COPY . .
 RUN bun run build
 
 # ---- runtime stage: only the built bundle + production dependencies ----
-FROM oven/bun:1.3-alpine AS runtime
+FROM oven/bun:1.5-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 

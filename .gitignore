@@ -1,13 +1,35 @@
+# Dependencies and build output
 node_modules/
 dist/
+*.tsbuildinfo
+
+# Test output
+coverage/
+
+# Local database
 data/
 *.sqlite
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+
+# Environment variables and secrets
 .env
-.env.local
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+
+# Tooling
 .claude
 .developments
 .vercel
-bun.lock
+graphify-out/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

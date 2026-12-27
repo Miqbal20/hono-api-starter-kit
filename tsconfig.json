@@ -1,21 +1,21 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2022"],
-    "types": ["bun-types"],
-    "outDir": "dist",
-    "rootDir": ".",
+    "lib": ["ESNext", "DOM"],
+    "types": ["bun"],
     "strict": true,
-    "esModuleInterop": true,
+    "noEmit": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
-    "declaration": false,
+    "forceConsistentCasingInFileNames": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitOverride": true
+    "noUnusedParameters": true
   },
-  "include": ["src", "tests", "api"]
+  "include": ["src", "tests", "api", "drizzle.config.ts"]
 }
