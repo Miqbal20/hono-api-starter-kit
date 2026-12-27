@@ -1,28 +1,51 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
+import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
 import { env } from "./config/env.js";
-import { requestLogger } from "./middlewares/logger.js";
-import { errorHandler } from "./middlewares/error-handler.js";
-import { indexRoute } from "./routes/index.route.js";
-import { authRoute } from "./routes/auth.route.js";
-import { dashboardRoute } from "./routes/dashboard.route.js";
-import { itemRoute } from "./routes/item.route.js";
-import { roleRoute } from "./routes/role.route.js";
-import { permissionRoute } from "./routes/permission.route.js";
+import { errorResponse } from "./lib/response.js";
+import { createRouter } from "./lib/router.js";
+import { errorHandler, notFoundHandler } from "./middlewares/error-handler.js";
+import { requestLogger } from "./middlewares/request-logger.js";
+import { auditRoutes } from "./modules/audit/audit.routes.js";
+import { authRoutes } from "./modules/auth/auth.routes.js";
+import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
+import { healthRoutes } from "./modules/health/health.routes.js";
+import { itemRoutes } from "./modules/items/item.routes.js";
+import { permissionRoutes } from "./modules/permissions/permission.routes.js";
+import { roleRoutes } from "./modules/roles/role.routes.js";
+import { userRoutes } from "./modules/users/user.routes.js";
 
-export const app = new OpenAPIHono();
+const MAX_BODY_BYTES = 1024 * 1024;
 
-app.use("*", cors({ origin: env.CORS_ORIGIN, allowHeaders: ["Content-Type", "Authorization"] }));
+export const app = createRouter();
+
+app.use("*", requestId());
 app.use("*", requestLogger);
+app.use("*", secureHeaders());
+app.use(
+  "*",
+  cors({ origin: env.CORS_ORIGIN, allowHeaders: ["Content-Type", "Authorization"], exposeHeaders: ["X-Request-Id"] }),
+);
+app.use(
+  "*",
+  bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (c) => c.json(errorResponse("PAYLOAD_TOO_LARGE", "Request body is too large"), 413),
+  }),
+);
 app.onError(errorHandler);
+app.notFound(notFoundHandler);
 
-app.route("/", indexRoute);
-app.route("/auth", authRoute);
-app.route("/dashboard", dashboardRoute);
-app.route("/items", itemRoute);
-app.route("/roles", roleRoute);
-app.route("/permissions", permissionRoute);
+app.route("/", healthRoutes);
+app.route("/auth", authRoutes);
+app.route("/dashboard", dashboardRoutes);
+app.route("/users", userRoutes);
+app.route("/audit-logs", auditRoutes);
+app.route("/items", itemRoutes);
+app.route("/roles", roleRoutes);
+app.route("/permissions", permissionRoutes);
 
 app.openAPIRegistry.registerComponent("securitySchemes", "Bearer", {
   type: "http",

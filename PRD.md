@@ -3,7 +3,9 @@
 - **Author:** miqbal20
 - **Status:** Draft
 - **Date:** 2026-07-10
-- **Version:** 0.1
+- **Version:** 0.2
+
+> **Update 2026-12-27:** RBAC, user management, refresh tokens with logout, login lock/rate limiting and audit logging are now implemented. They supersede the related exclusions below. Code is organised by feature (`src/modules/`). `README.md` describes the current behaviour.
 
 ## Overview
 
@@ -15,18 +17,16 @@ New backend projects repeatedly re-implement the same boilerplate: project struc
 
 ## Goals & Success Metrics
 
-| Goal | Metric |
-|---|---|
-| Provide a working auth flow out of the box | Login issues a valid JWT; protected routes reject requests without a valid token (401) |
-| Provide a working CRUD reference implementation | All 5 CRUD operations on `items` pass manual/integration test coverage |
-| Keep the template swappable to Postgres later | DB access isolated behind Drizzle schema/repositories; no raw SQLite-only calls in services/controllers |
-| Keep setup time for a new dev low | `pnpm install && pnpm dev` runs the server with no manual steps beyond copying `.env.example` |
+| Goal                                            | Metric                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Provide a working auth flow out of the box      | Login issues a valid JWT; protected routes reject requests without a valid token (401)                  |
+| Provide a working CRUD reference implementation | All 5 CRUD operations on `items` pass manual/integration test coverage                                  |
+| Keep the template swappable to Postgres later   | DB access isolated behind Drizzle schema/repositories; no raw SQLite-only calls in services/controllers |
+| Keep setup time for a new dev low               | `pnpm install && pnpm dev` runs the server with no manual steps beyond copying `.env.example`           |
 
 ## Non-Goals / Out of Scope
 
 - No user registration/signup flow (login only; users seeded/created manually or via a seed script)
-- No role-based access control (RBAC) or permission levels — a single authenticated-user tier only
-- No refresh-token rotation or logout/token-revocation mechanism (access token only, short-lived JWT)
 - No frontend/UI — `dashboard` is an API endpoint only, not a rendered page
 - No production deployment/CI setup as part of this PRD (covered separately if needed)
 - No file uploads, email sending, or third-party integrations
@@ -46,6 +46,7 @@ New backend projects repeatedly re-implement the same boilerplate: project struc
 ## Functional Requirements
 
 **Must have**
+
 - `GET /` — returns a simple health/welcome response (no auth)
 - `POST /auth/login` — accepts email + password, verifies against hashed password in `users` table, returns a signed JWT on success, `401` on invalid credentials
 - JWT middleware that protects routes, returning `401` when the token is missing/invalid/expired
@@ -62,16 +63,17 @@ New backend projects repeatedly re-implement the same boilerplate: project struc
 - `.env.example` documenting all required environment variables; app fails fast on startup if a required var is missing
 
 **Should have**
+
 - A seed script to create at least one test user for local login
 - Basic structured logging (request method/path/status/duration) with no secrets in logs
 
 **Could have**
+
 - Simple rate limiting on `POST /auth/login`
 - Drizzle migration scripts checked into the repo for reproducible schema setup
 
 **Won't have (this iteration)**
-- RBAC / multi-role auth
-- Refresh tokens / logout endpoint
+
 - Frontend views
 
 ## Non-Functional Requirements
@@ -88,19 +90,22 @@ New backend projects repeatedly re-implement the same boilerplate: project struc
 - DB: SQLite (dev), via Drizzle ORM using Bun's built-in `bun:sqlite` driver; schema designed to be Postgres-compatible. `better-sqlite3` is kept only as a dev dependency for the `drizzle-kit` CLI.
 - Auth: `hono/jwt` for signing/verifying, bcrypt for password hashing
 - Validation & API docs: zod schemas via `@hono/zod-openapi`, also generating the OpenAPI 3.0 spec served at `/doc` (Swagger UI at `/docs`)
-- Folder structure: layered (`controllers/`, `services/`, `repositories/`, `routes/`, `middlewares/`, `db/`, `config/`, `utils/`, `lib/`)
+- Folder structure: by feature (`modules/<feature>/`), plus `middlewares/`, `lib/`, `db/`, `config/`
 
 ## Assumptions, Risks & Open Questions
 
 **Assumptions**
+
 - SQLite is acceptable for local/dev use now; Postgres migration will happen later but is not required in this iteration
 - A single hardcoded/seeded user is sufficient for demonstrating login (no signup flow needed)
 
 **Risks**
+
 - If DB access isn't strictly isolated behind the repository layer, the future Postgres switch could require touching business logic
 - JWT secret management in `.env` is dev-only; production secret handling is out of scope here and needs revisiting before real deployment
 
 **Open questions**
+
 - Should the JWT have a refresh mechanism eventually, or is a longer-lived single access token acceptable for this template's intended use?
 - Does `dashboard/summary` need any stats beyond item count (e.g., items created today, per-user breakdown)?
 

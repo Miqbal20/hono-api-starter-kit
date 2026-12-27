@@ -1,10 +1,10 @@
 import "dotenv/config";
-import { hashPassword } from "../utils/hash.js";
-import { UserRepository } from "../repositories/user.repository.js";
-import { RoleRepository } from "../repositories/role.repository.js";
-import { PermissionRepository } from "../repositories/permission.repository.js";
-import { PERMISSIONS } from "../constants/permissions.js";
 import type { Permission } from "../db/types.js";
+import { hashPassword } from "../lib/password.js";
+import { PERMISSIONS } from "../modules/permissions/permission.constants.js";
+import { PermissionRepository } from "../modules/permissions/permission.repository.js";
+import { RoleRepository } from "../modules/roles/role.repository.js";
+import { UserRepository } from "../modules/users/user.repository.js";
 
 const DEFAULT_PERMISSIONS = [
   { name: PERMISSIONS.ITEMS_CREATE, description: "Create items" },
@@ -13,6 +13,9 @@ const DEFAULT_PERMISSIONS = [
   { name: PERMISSIONS.ITEMS_DELETE, description: "Delete items" },
   { name: PERMISSIONS.ROLES_MANAGE, description: "Manage roles and their assignments" },
   { name: PERMISSIONS.PERMISSIONS_MANAGE, description: "Manage permissions" },
+  { name: PERMISSIONS.AUDIT_READ, description: "View audit logs" },
+  { name: PERMISSIONS.USERS_READ, description: "View users" },
+  { name: PERMISSIONS.USERS_MANAGE, description: "Create and manage users" },
 ];
 
 const ADMIN_ROLE_NAME = "admin";
